@@ -43,6 +43,7 @@
   .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0 0; }
   .controls .lab { color:var(--mute); font-size:14px; font-weight:600; margin-right:2px; }
   .pill { border:1.5px solid var(--line); background:var(--card); padding:8px 16px; font-weight:600; min-height:44px; font-size:15px; }
+  .pill:disabled { opacity:.4; cursor:default; }
   .pill.play { border-color:var(--accent); color:var(--accent); }
   .pill.play::before { content:""; display:inline-block; width:0; height:0; border-left:9px solid currentColor; border-top:6px solid transparent; border-bottom:6px solid transparent; margin-right:8px; vertical-align:0; }
   .msg { min-height:26px; font-weight:600; margin:10px 0 0; }
@@ -212,6 +213,6 @@
   </div>
 </div>
 <script src="sound.js?v=2"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

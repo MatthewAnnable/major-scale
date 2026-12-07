@@ -407,16 +407,34 @@
     id: "recipe", part: "major", title: "The recipe",
     body: `<p class="lead">A major scale picks 7 of the 12 notes, always with the same pattern of steps:</p>
       <div class="key-idea"><b>Tone, Tone, Semitone, Tone, Tone, Tone, Semitone</b><br>On one string: 2, 2, 1, 2, 2, 2, 1 frets</div>
-      <p>Build it yourself. Start on C (fifth string, fret 3) and use the recipe to find each next note.</p>`,
+      <p>Build it yourself. Press Start to hear C (fifth string, fret 3), then use the recipe to find each next note.</p>`,
     vis(el, api) {
       const st = oneString({ open: 45, from: 0, to: 15, arcs: [], aria: "The A string, open to fret 15" });
       const rc = recipeChips();
       const msg = H("p", { class: "msg" });
       let pos, k, marks, arcs;
+      // Nothing to press until the student has heard the 1: Start plays C,
+      // then each step plays the note it came from and the note it lands on,
+      // so every step is heard as a step from somewhere.
+      const startBtn = playBtn("Start: hear C, the 1", () => {
+        Sound.note(48); st.now(3); setTimeout(() => st.now(null), 600);
+        startBtn.hidden = true; steps.hidden = false;
+        msg.className = "msg"; msg.textContent = "That's C, the 1. What's the first step?";
+      });
+      const soFar = () => {
+        const frets = [3].concat(arcs.map(a => a[1]));
+        Sound.run(frets.map(f => 45 + f), 0.42, i => st.now(i < 0 ? null : frets[i]));
+      };
+      const tone = pill("Tone: +2 frets", () => step(2), "on");
+      const semi = pill("Semitone: +1 fret", () => step(1), "on");
+      const steps = controls(tone, semi, playBtn("Play from C", soFar), pill("Start again", () => reset()));
       const reset = () => {
         pos = 3; k = 0; marks = { 3: { cls: "root", text: "1" } }; arcs = [];
         st.mark(marks); st.arcs(arcs); rc.progress(0);
-        msg.className = "msg"; msg.textContent = "You're on C, the 1. What's the first step?";
+        Sound.stop();
+        startBtn.hidden = false; steps.hidden = true;
+        tone.disabled = semi.disabled = false;
+        msg.className = "msg"; msg.textContent = "Press Start to hear the note you begin on.";
       };
       const step = n => {
         if (k >= 7) return;
@@ -425,25 +443,27 @@
           msg.textContent = `Not that one. Look at the recipe: step ${k + 1} is a ${MAJOR[k] === 2 ? "tone (2 frets)" : "semitone (1 fret)"}.`;
           return;
         }
+        const from = pos;
         arcs.push([pos, pos + n, stepName(n), n === 1]);
         pos += n; k++;
         marks[pos] = { cls: k === 7 ? "root" : "scale", text: String(k + 1) };
         st.mark(marks); st.arcs(arcs); rc.progress(k);
-        Sound.note(45 + pos);
         if (k === 7) {
           rc.all();
+          tone.disabled = semi.disabled = true;
           msg.className = "msg good";
           msg.textContent = "That's C major: C D E F G A B C. Listen.";
-          setTimeout(() => Sound.run(MAJ_SEMIS.map(s => 48 + s), 0.45, i => st.now(i < 0 ? null : 3 + MAJ_SEMIS[i])), 600);
+          Sound.run(MAJ_SEMIS.map(s => 48 + s), 0.45, i => st.now(i < 0 ? null : 3 + MAJ_SEMIS[i]));
           api.pass();
         } else {
+          Sound.run([45 + from, 45 + pos], 0.45, i => st.now(i < 0 ? null : i === 0 ? from : pos));
           msg.className = "msg";
-          msg.textContent = `That's ${SHARP[(45 + pos) % 12]}, note ${k + 1}. Next step?`;
+          msg.textContent = `${SHARP[(45 + from) % 12]} to ${SHARP[(45 + pos) % 12]}: that's note ${k + 1}. Next step?`;
         }
       };
       reset();
       el.append(vis(H("div", { class: "scroll-x" }, st.el), rc.el,
-        controls(pill("Tone: +2 frets", () => step(2), "on"), pill("Semitone: +1 fret", () => step(1), "on"), pill("Start again", reset)),
+        controls(startBtn), steps,
         msg));
     },
     check: { custom: true, q: "Build the whole scale above to open the next page." },
